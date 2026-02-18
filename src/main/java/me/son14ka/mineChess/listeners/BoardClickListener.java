@@ -6,17 +6,16 @@ import me.son14ka.mineChess.MineChess;
 import me.son14ka.mineChess.items.*;
 import org.bukkit.*;
 import org.bukkit.configuration.file.FileConfiguration;
-import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.entity.*;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.player.PlayerInteractEntityEvent;
+import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.util.Transformation;
 import org.jetbrains.annotations.NotNull;
 
-import java.io.File;
 import java.util.*;
 
 public class BoardClickListener implements Listener {
@@ -33,35 +32,39 @@ public class BoardClickListener implements Listener {
     }
 
     @EventHandler
+    public void onPlayerQuit(PlayerQuitEvent event) {
+        Player player = event.getPlayer();
+        selectedCells.remove(player.getUniqueId());
+        clearHighlights(player);
+    }
+
+    @EventHandler
     public void onBoardClick(PlayerInteractEntityEvent event) {
         if (!(event.getRightClicked() instanceof Interaction interaction)) return;
 
         var pdc = interaction.getPersistentDataContainer();
         Player player = event.getPlayer();
-        NamespacedKey promotionKey = new NamespacedKey(plugin, "promotion_cmd");
-
-        if (interaction.getPersistentDataContainer().has(promotionKey, PersistentDataType.INTEGER)) {
-            int cmd = pdc.get(promotionKey, PersistentDataType.INTEGER);
-            int row = pdc.get(new NamespacedKey(plugin, "promotion_row"), PersistentDataType.INTEGER);
-            int col = pdc.get(new NamespacedKey(plugin, "promotion_col"), PersistentDataType.INTEGER);
-            UUID gameId = UUID.fromString(pdc.get(new NamespacedKey(plugin, "game_id"), PersistentDataType.STRING));
+        if (interaction.getPersistentDataContainer().has(MineChess.PROMOTION_CMD_KEY, PersistentDataType.INTEGER)) {
+            int cmd = pdc.get(MineChess.PROMOTION_CMD_KEY, PersistentDataType.INTEGER);
+            int row = pdc.get(MineChess.PROMOTION_ROW_KEY, PersistentDataType.INTEGER);
+            int col = pdc.get(MineChess.PROMOTION_COL_KEY, PersistentDataType.INTEGER);
+            UUID gameId = UUID.fromString(pdc.get(MineChess.GAME_ID_KEY, PersistentDataType.STRING));
 
             ChessGame game = gameManager.getGame(gameId);
             if (game == null) return;
 
             completePromotion(game, row, col, cmd);
 
-            cleanupPromotionEntities(interaction.getWorld(), gameId);
+            cleanupPromotionEntities(game, interaction.getWorld(), gameId);
 
             game.setWaitingForPromotion(false);
             game.switchTurn();
 
             gameManager.checkGameState(game, player, plugin);
         } else {
-            NamespacedKey gameKey = new NamespacedKey(plugin, "game_id");
-            if (!pdc.has(gameKey, PersistentDataType.STRING)) return;
+            if (!pdc.has(MineChess.GAME_ID_KEY, PersistentDataType.STRING)) return;
 
-            UUID gameId = UUID.fromString(pdc.get(gameKey, PersistentDataType.STRING));
+            UUID gameId = UUID.fromString(pdc.get(MineChess.GAME_ID_KEY, PersistentDataType.STRING));
             ChessGame game = gameManager.getGame(gameId);
             if (game == null) return;
 
@@ -74,8 +77,8 @@ public class BoardClickListener implements Listener {
                 return;
             }
 
-            int row = pdc.get(new NamespacedKey(plugin, "chess_row"), PersistentDataType.INTEGER);
-            int col = pdc.get(new NamespacedKey(plugin, "chess_col"), PersistentDataType.INTEGER);
+            int row = pdc.get(MineChess.CHESS_ROW_KEY, PersistentDataType.INTEGER);
+            int col = pdc.get(MineChess.CHESS_COL_KEY, PersistentDataType.INTEGER);
 
             handleInteraction(player, game, row, col);
         }
@@ -87,7 +90,7 @@ public class BoardClickListener implements Listener {
 
         int[] selected = selectedCells.get(uuid);
 
-        if (!selectedCells.containsKey(uuid)) {
+        if (selected == null) {
             Piece piece = board[row][col];
             if (piece == null) return;
 
@@ -262,8 +265,8 @@ public class BoardClickListener implements Listener {
                     entity.getWorld().playSound(newLoc, Sound.BLOCK_WOOD_PLACE, 1.0f, 1.0f);
 
                     var pdc = entity.getPersistentDataContainer();
-                    pdc.set(new NamespacedKey(plugin, "piece_row"), PersistentDataType.INTEGER, toR);
-                    pdc.set(new NamespacedKey(plugin, "piece_col"), PersistentDataType.INTEGER, toC);
+                    pdc.set(MineChess.PIECE_ROW_KEY, PersistentDataType.INTEGER, toR);
+                    pdc.set(MineChess.PIECE_COL_KEY, PersistentDataType.INTEGER, toC);
 
                     if (isCapture) {
                         removeCapturedPiece(entity, newLoc);
@@ -274,7 +277,7 @@ public class BoardClickListener implements Listener {
     private void removeCapturedPiece(Entity movingPiece, Location loc) {
         loc.getWorld().getNearbyEntities(loc, 0.1, 0.5, 0.1).stream()
                 .filter(e -> e instanceof ItemDisplay && !e.equals(movingPiece))
-                .filter(e -> e.getPersistentDataContainer().has(new NamespacedKey(plugin, "piece_row"), PersistentDataType.INTEGER))
+                .filter(e -> e.getPersistentDataContainer().has(MineChess.PIECE_ROW_KEY, PersistentDataType.INTEGER))
                 .findFirst()
                 .ifPresent(captured -> {
                     Location capturedLoc = captured.getLocation().add(0, 0.1, 0);
@@ -303,8 +306,8 @@ public class BoardClickListener implements Listener {
                 display.setItemStack(item);
 
                 var pdc = display.getPersistentDataContainer();
-                pdc.set(new NamespacedKey(plugin, "game_id"), PersistentDataType.STRING, game.getGameId().toString());
-                pdc.set(new NamespacedKey(plugin, "is_highlight"), PersistentDataType.BYTE, (byte) 1);
+                pdc.set(MineChess.GAME_ID_KEY, PersistentDataType.STRING, game.getGameId().toString());
+                pdc.set(MineChess.IS_HIGHLIGHT_KEY, PersistentDataType.BYTE, (byte) 1);
 
                 Transformation trafo = display.getTransformation();
                 trafo.getScale().set(0.25f, 0.25f, 0.25f);
@@ -359,8 +362,8 @@ public class BoardClickListener implements Listener {
                 trafo.getScale().set(0.25f, 0.25f, 0.25f);
                 display.setTransformation(trafo);
 
-                display.getPersistentDataContainer().set(new NamespacedKey(plugin, "is_promotion_item"), PersistentDataType.BYTE, (byte) 1);
-                display.getPersistentDataContainer().set(new NamespacedKey(plugin, "game_id"), PersistentDataType.STRING, game.getGameId().toString());
+                display.getPersistentDataContainer().set(MineChess.IS_PROMOTION_ITEM_KEY, PersistentDataType.BYTE, (byte) 1);
+                display.getPersistentDataContainer().set(MineChess.GAME_ID_KEY, PersistentDataType.STRING, game.getGameId().toString());
             });
 
             choiceLoc.getWorld().spawn(choiceLoc.clone().add(0, -0.15, 0), Interaction.class, inter -> {
@@ -368,29 +371,27 @@ public class BoardClickListener implements Listener {
                 inter.setInteractionHeight(0.6f);
 
                 var pdc = inter.getPersistentDataContainer();
-                pdc.set(new NamespacedKey(plugin, "promotion_cmd"), PersistentDataType.INTEGER, cmd);
-                pdc.set(new NamespacedKey(plugin, "promotion_row"), PersistentDataType.INTEGER, row);
-                pdc.set(new NamespacedKey(plugin, "promotion_col"), PersistentDataType.INTEGER, col);
-                pdc.set(new NamespacedKey(plugin, "game_id"), PersistentDataType.STRING, game.getGameId().toString());
+                pdc.set(MineChess.PROMOTION_CMD_KEY, PersistentDataType.INTEGER, cmd);
+                pdc.set(MineChess.PROMOTION_ROW_KEY, PersistentDataType.INTEGER, row);
+                pdc.set(MineChess.PROMOTION_COL_KEY, PersistentDataType.INTEGER, col);
+                pdc.set(MineChess.GAME_ID_KEY, PersistentDataType.STRING, game.getGameId().toString());
             });
         }
     }
 
-    private void cleanupPromotionEntities(@NotNull World world, UUID gameId) {
+    private void cleanupPromotionEntities(ChessGame game, @NotNull World world, UUID gameId) {
         String idString = gameId.toString();
-        NamespacedKey gameKey = new NamespacedKey(plugin, "game_id");
-        NamespacedKey promoItemKey = new NamespacedKey(plugin, "is_promotion_item");
-        NamespacedKey promoCmdKey = new NamespacedKey(plugin, "promotion_cmd");
 
-        for (Entity entity : world.getEntities()) {
+        Location boardCenter = game.getOrigin().clone().add(1.0, 1.0, 1.0);
+        for (Entity entity : world.getNearbyEntities(boardCenter, 3.0, 2.0, 3.0)) {
             var pdc = entity.getPersistentDataContainer();
 
-            if (pdc.has(gameKey, PersistentDataType.STRING)) {
-                String storedId = pdc.get(gameKey, PersistentDataType.STRING);
+            if (pdc.has(MineChess.GAME_ID_KEY, PersistentDataType.STRING)) {
+                String storedId = pdc.get(MineChess.GAME_ID_KEY, PersistentDataType.STRING);
 
                 if (idString.equals(storedId)) {
-                    if (pdc.has(promoItemKey, PersistentDataType.BYTE) ||
-                            pdc.has(promoCmdKey, PersistentDataType.INTEGER)) {
+                    if (pdc.has(MineChess.IS_PROMOTION_ITEM_KEY, PersistentDataType.BYTE) ||
+                            pdc.has(MineChess.PROMOTION_CMD_KEY, PersistentDataType.INTEGER)) {
 
                         entity.remove();
                     }
@@ -438,9 +439,7 @@ public class BoardClickListener implements Listener {
     public static String getMsg(Player player, String path, MineChess plugin) {
         String locale = player.getLocale().startsWith("uk") ? "uk" : "en";
 
-        FileConfiguration config = YamlConfiguration.loadConfiguration(
-                new File(plugin.getDataFolder(), "messages_" + locale + ".yml")
-        );
+        FileConfiguration config = plugin.getMessagesConfig(locale);
 
         String message = config.getString("messages." + path, "Missing key: " + path);
         return ChatColor.translateAlternateColorCodes('&', message);

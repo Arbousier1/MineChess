@@ -6,7 +6,6 @@ import me.son14ka.mineChess.MineChess;
 import me.son14ka.mineChess.items.*;
 import org.bukkit.Location;
 import org.bukkit.Material;
-import org.bukkit.NamespacedKey;
 import org.bukkit.entity.*;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
@@ -35,9 +34,8 @@ public class BoardPlaceListener implements Listener {
         if (item == null || item.getType() != Material.ITEM_FRAME) return;
 
         ItemMeta meta = item.getItemMeta();
-        NamespacedKey key = new NamespacedKey(plugin, "chess_board_item");
 
-        if (meta.getPersistentDataContainer().has(key, PersistentDataType.BYTE)) {
+        if (meta.getPersistentDataContainer().has(MineChess.BOARD_ITEM_KEY, PersistentDataType.BYTE)) {
             event.getEntity().remove();
 
             Location startLoc = event.getBlock().getLocation();
@@ -67,7 +65,7 @@ public class BoardPlaceListener implements Listener {
             trafo.getScale().set(0.25f, 0.05f, 0.25f);
             display.setTransformation(trafo);
 
-            display.getPersistentDataContainer().set(new NamespacedKey(plugin, "game_id"), PersistentDataType.STRING, gameId.toString());
+            display.getPersistentDataContainer().set(MineChess.GAME_ID_KEY, PersistentDataType.STRING, gameId.toString());
         });
 
         Location cellLoc = loc.clone().add(0.125, 0.05, 0.125);
@@ -76,9 +74,9 @@ public class BoardPlaceListener implements Listener {
             interaction.setInteractionHeight(0.05f);
 
             var pdc = interaction.getPersistentDataContainer();
-            pdc.set(new NamespacedKey(plugin, "chess_row"), PersistentDataType.INTEGER, row);
-            pdc.set(new NamespacedKey(plugin, "chess_col"), PersistentDataType.INTEGER, col);
-            pdc.set(new NamespacedKey(plugin, "game_id"), PersistentDataType.STRING, gameId.toString());
+            pdc.set(MineChess.CHESS_ROW_KEY, PersistentDataType.INTEGER, row);
+            pdc.set(MineChess.CHESS_COL_KEY, PersistentDataType.INTEGER, col);
+            pdc.set(MineChess.GAME_ID_KEY, PersistentDataType.STRING, gameId.toString());
         });
     }
 
@@ -108,9 +106,9 @@ public class BoardPlaceListener implements Listener {
             display.setTransformation(trafo);
 
             var pdc = display.getPersistentDataContainer();
-            pdc.set(new NamespacedKey(plugin, "game_id"), PersistentDataType.STRING, game.getGameId().toString());
-            pdc.set(new NamespacedKey(plugin, "piece_row"), PersistentDataType.INTEGER, row);
-            pdc.set(new NamespacedKey(plugin, "piece_col"), PersistentDataType.INTEGER, col);
+            pdc.set(MineChess.GAME_ID_KEY, PersistentDataType.STRING, game.getGameId().toString());
+            pdc.set(MineChess.PIECE_ROW_KEY, PersistentDataType.INTEGER, row);
+            pdc.set(MineChess.PIECE_COL_KEY, PersistentDataType.INTEGER, col);
         });
     }
 

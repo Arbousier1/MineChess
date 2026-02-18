@@ -4,8 +4,11 @@ import me.son14ka.mineChess.items.Bishop;
 import me.son14ka.mineChess.items.King;
 import me.son14ka.mineChess.items.Knight;
 import me.son14ka.mineChess.items.Piece;
+import com.github.retrooper.packetevents.PacketEvents;
+import com.github.retrooper.packetevents.manager.player.PlayerManager;
+import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerSystemChatMessage;
+import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
 import org.bukkit.Location;
-import org.bukkit.NamespacedKey;
 import org.bukkit.entity.Player;
 import org.bukkit.persistence.PersistentDataType;
 
@@ -38,10 +41,9 @@ public class GameManager {
 
         loc.getWorld().getNearbyEntities(loc, 3, 2, 3).forEach(entity -> {
             var pdc = entity.getPersistentDataContainer();
-            NamespacedKey key = new NamespacedKey(plugin, "game_id");
 
-            if (pdc.has(key, PersistentDataType.STRING)) {
-                String idStr = pdc.get(key, PersistentDataType.STRING);
+            if (pdc.has(MineChess.GAME_ID_KEY, PersistentDataType.STRING)) {
+                String idStr = pdc.get(MineChess.GAME_ID_KEY, PersistentDataType.STRING);
                 if (idStr != null && idStr.equals(gameId.toString())) {
                     entity.remove();
                 }
@@ -52,8 +54,28 @@ public class GameManager {
     public static void broadcastToGame(ChessGame game, String message) {
         double radius = 3.0;
         Location center = game.getOrigin();
+        PlayerManager playerManager = null;
+
+        try {
+            if (PacketEvents.getAPI() != null) {
+                playerManager = PacketEvents.getAPI().getPlayerManager();
+            }
+        } catch (Throwable ignored) {
+        }
 
         center.getWorld().getNearbyPlayers(center, radius).forEach(player -> {
+            if (playerManager != null) {
+                try {
+                    WrapperPlayServerSystemChatMessage packet = new WrapperPlayServerSystemChatMessage(
+                            LegacyComponentSerializer.legacySection().deserialize(message),
+                            false
+                    );
+                    playerManager.sendPacket(player, packet);
+                    return;
+                } catch (Throwable ignored) {
+                }
+            }
+
             player.sendMessage(message);
         });
     }

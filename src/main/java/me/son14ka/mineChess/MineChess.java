@@ -12,19 +12,48 @@ import org.bukkit.inventory.ShapedRecipe;
 import org.bukkit.inventory.ShapelessRecipe;
 import org.bukkit.plugin.java.JavaPlugin;
 
+import org.bukkit.configuration.file.FileConfiguration;
+import org.bukkit.configuration.file.YamlConfiguration;
+
+import java.io.File;
+import java.util.HashMap;
+import java.util.Map;
+
 public final class MineChess extends JavaPlugin {
 
 
     private GameManager gameManager;
+    private final Map<String, FileConfiguration> messageConfigs = new HashMap<>();
     public static NamespacedKey BOARD_ITEM_KEY;
     public static NamespacedKey BOOK_ITEM_KEY;
+    public static NamespacedKey GAME_ID_KEY;
+    public static NamespacedKey CHESS_ROW_KEY;
+    public static NamespacedKey CHESS_COL_KEY;
+    public static NamespacedKey PIECE_ROW_KEY;
+    public static NamespacedKey PIECE_COL_KEY;
+    public static NamespacedKey PROMOTION_CMD_KEY;
+    public static NamespacedKey PROMOTION_ROW_KEY;
+    public static NamespacedKey PROMOTION_COL_KEY;
+    public static NamespacedKey IS_HIGHLIGHT_KEY;
+    public static NamespacedKey IS_PROMOTION_ITEM_KEY;
 
     @Override
     public void onEnable() {
         saveResource("messages_uk.yml", false);
         saveResource("messages_en.yml", false);
+        loadMessageConfigs();
         BOARD_ITEM_KEY = new NamespacedKey(this, "chess_board_item");
         BOOK_ITEM_KEY = new NamespacedKey(this, "chess_book_item");
+        GAME_ID_KEY = new NamespacedKey(this, "game_id");
+        CHESS_ROW_KEY = new NamespacedKey(this, "chess_row");
+        CHESS_COL_KEY = new NamespacedKey(this, "chess_col");
+        PIECE_ROW_KEY = new NamespacedKey(this, "piece_row");
+        PIECE_COL_KEY = new NamespacedKey(this, "piece_col");
+        PROMOTION_CMD_KEY = new NamespacedKey(this, "promotion_cmd");
+        PROMOTION_ROW_KEY = new NamespacedKey(this, "promotion_row");
+        PROMOTION_COL_KEY = new NamespacedKey(this, "promotion_col");
+        IS_HIGHLIGHT_KEY = new NamespacedKey(this, "is_highlight");
+        IS_PROMOTION_ITEM_KEY = new NamespacedKey(this, "is_promotion_item");
 
         gameManager = new GameManager(this);
 
@@ -84,5 +113,14 @@ public final class MineChess extends JavaPlugin {
     @Override
     public void onDisable() {
         getLogger().info("MineChess has unloaded.");
+    }
+
+    private void loadMessageConfigs() {
+        messageConfigs.put("en", YamlConfiguration.loadConfiguration(new File(getDataFolder(), "messages_en.yml")));
+        messageConfigs.put("uk", YamlConfiguration.loadConfiguration(new File(getDataFolder(), "messages_uk.yml")));
+    }
+
+    public FileConfiguration getMessagesConfig(String locale) {
+        return messageConfigs.getOrDefault(locale, messageConfigs.get("en"));
     }
 }
