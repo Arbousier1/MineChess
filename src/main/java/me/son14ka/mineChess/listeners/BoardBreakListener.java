@@ -4,7 +4,6 @@ import me.son14ka.mineChess.MineChess;
 import me.son14ka.mineChess.GameManager;
 import me.son14ka.mineChess.items.ChessBoardItem;
 import org.bukkit.Material;
-import org.bukkit.NamespacedKey;
 import org.bukkit.Sound;
 import org.bukkit.entity.Interaction;
 import org.bukkit.entity.ItemFrame;
@@ -33,13 +32,11 @@ public class BoardBreakListener implements Listener {
         if (!(event.getDamager() instanceof Player player)) return;
 
         var pdc = interaction.getPersistentDataContainer();
-        NamespacedKey gameIdKey = new NamespacedKey(plugin, "game_id");
-
-        if (pdc.has(gameIdKey, PersistentDataType.STRING)) {
+        if (pdc.has(MineChess.GAME_ID_KEY, PersistentDataType.STRING)) {
             event.setCancelled(true);
 
             if (player.isSneaking()) {
-                String gameIdStr = pdc.get(gameIdKey, PersistentDataType.STRING);
+                String gameIdStr = pdc.get(MineChess.GAME_ID_KEY, PersistentDataType.STRING);
                 if (gameIdStr != null) {
                     UUID gameId = UUID.fromString(gameIdStr);
 
